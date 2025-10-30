@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cantina Manager • Prévia Completa</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="header">
+  <div class="container nav">
+    <div class="logo"><span class="dot"></span><span>Cantina Manager</span></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="estoque">Estoque</button>
+      <button class="tab" data-tab="vendas">Vendas</button>
+      <button class="tab" data-tab="relatorios">Relatórios</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="view" style="display:block">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Resumo</h2>
+        <p class="muted">Indicadores em tempo real</p>
+        <div class="kpi" style="margin-top:10px">
+          <div class="item"><div class="muted">Faturamento</div><div id="kpi-revenue" class="num">R$ 0,00</div></div>
+          <div class="item"><div class="muted">Pedidos</div><div id="kpi-orders" class="num">0</div></div>
+          <div class="item"><div class="muted">Ticket médio</div><div id="kpi-avg" class="num">R$ 0,00</div></div>
+          <div class="item"><div class="muted">Itens vendidos</div><div id="kpi-items" class="num">0</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Alertas</h2>
+        <p class="muted">Atenção aos itens críticos</p>
+        <div id="lowstock" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:14px">
+      <div class="card">
+        <h2>Novo pedido</h2>
+        <form id="order-form" onsubmit="finalizeOrder(event)">
+          <div class="row">
+            <div class="col"><label>Cliente (opcional)<br><input id="order-customer" class="input" placeholder="Nome do cliente"></label></div>
+            <div class="col"><label>Valor pago<br><input id="order-paid" type="number" step="0.01" class="input" placeholder="0,00" required></label></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="col"><label>Item<br><select id="order-item" class="input"></select></label></div>
+            <div class="col"><label>Qtd<br><input id="order-qty" type="number" min="1" value="1" class="input"></label></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button type="button" class="btn secondary" onclick="addItemToCart()">Adicionar ao carrinho</button>
+            <button class="btn">Finalizar pedido</button>
+          </div>
+        </form>
+        <div id="receipt" class="badge" style="display:none;margin-top:10px">
+          ✔ Pedido confirmado • Total <span id="rec-total" style="font-weight:900;margin:0 6px"></span> • Troco <span id="rec-change" style="font-weight:900;margin:0 6px"></span> • Nº <span id="rec-id"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Carrinho</h2>
+        <div id="cart-list"></div>
+        <div class="row" style="margin-top:8px;justify-content:space-between">
+          <div class="badge">Total: <strong id="cart-total" style="margin-left:6px">R$ 0,00</strong></div>
+          <button class="btn warn" type="button" onclick="cart=[]; renderOrderForm()">Limpar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESTOQUE -->
+  <section id="estoque" class="view" style="display:none">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Cadastro de produto</h2>
+        <form onsubmit="saveProduct(event)">
+          <input type="hidden" id="prod-id" name="id">
+          <div class="row">
+            <div class="col"><label>Nome<br><input id="prod-name" name="name" class="input" required></label></div>
+            <div class="col"><label>Preço (R$)<br><input id="prod-price" name="price" class="input" type="number" step="0.01" required></label></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="col"><label>Estoque<br><input id="prod-stock" name="stock" class="input" type="number" min="0" value="0"></label></div>
+            <div class="col"><label>Estoque mínimo (alerta)<br><input id="prod-min" name="min" class="input" type="number" min="0" value="5"></label></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn">Salvar produto</button>
+            <button class="btn secondary" type="reset">Limpar</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Lista de produtos</h2>
+        <div style="overflow-x:auto">
+          <table class="table">
+            <thead><tr><th>Produto</th><th class="right">Preço</th><th class="right">Estoque</th><th class="right">Mín.</th><th class="right">Ações</th></tr></thead>
+            <tbody id="prod-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENDAS -->
+  <section id="vendas" class="view" style="display:none">
+    <div class="card">
+      <h2>Histórico de vendas</h2>
+      <div style="overflow-x:auto;margin-top:8px">
+        <table class="table">
+          <thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th class="right">Total</th></tr></thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- RELATÓRIOS -->
+  <section id="relatorios" class="view" style="display:none">
+    <div class="card">
+      <h2>Relatórios</h2>
+      <p class="muted">Exporte o histórico de vendas para planilha (CSV)</p>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" onclick="exportCSV()">Exportar CSV</button>
+        <a class="btn secondary" href="#" onclick="renderKPIs();renderOrders();toast('Relatórios atualizados');return false;">Atualizar</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal PIX -->
+<div id="pix-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);justify-content:center;align-items:center;z-index:999">
+  <div style="background:#fff;padding:20px;border-radius:10px;text-align:center;position:relative">
+    <span id="pix-close" style="position:absolute;top:8px;right:12px;cursor:pointer;font-weight:bold">✖</span>
+    <h2>Pagamento PIX</h2>
+    <div id="pix-qr"></div>
+    <p id="pix-link"></p>
+  </div>
+</div>
+
+<footer>
+  <div class="container" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <small>© <span id="yy"></span> Cantina Manager — Gestão simples e poderosa.</small>
+    <small class="muted">Local • Offline Ready • Sem servidor</small>
+  </div>
+  <script>document.getElementById('yy').textContent=new Date().getFullYear()</script>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
